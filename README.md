@@ -1,6 +1,6 @@
 # Tema 4 - ReplicaSet en Kubernetes
 
-Documentación de la práctica de **ReplicaSet** usando el manifiesto [nginx-rs.yaml](nginx-rs.yaml), con cada comando explicado y su captura correspondiente en orden cronológico.
+Documentación de la práctica de **ReplicaSet** usando el manifiesto [nginx-rs.yaml](nginx-rs.yaml), ordenada exactamente según la secuencia de comandos ejecutados, con su explicación y captura correspondiente.
 
 ---
 
@@ -80,15 +80,16 @@ kubectl scale replicaset.apps/replicaset-nginx --replicas=5 && kubectl get all
 
 ---
 
-## 6. Prueba de fallo tras escalar a 3 réplicas
+## 6. Reducción a 3 réplicas y nueva prueba de fallo
 
 ```bash
+kubectl scale replicaset.apps/replicaset-nginx --replicas=3 && kubectl get all
 kubectl delete pod/replicaset-nginx-fdf2x && kubectl get all
 ```
 
 **Explicación:**
-- Con el ReplicaSet configurado a 3 réplicas, se elimina `pod/replicaset-nginx-fdf2x`.
-- Al instante, el ReplicaSet crea un nuevo Pod de reemplazo (`pod/replicaset-nginx-l2hv7` en `ContainerCreating`) para mantener `DESIRED 3` y `CURRENT 3`.
+- `kubectl scale replicaset.apps/replicaset-nginx --replicas=3`: Reduce el número de réplicas deseadas de `5` a `3`.
+- `kubectl delete pod/replicaset-nginx-fdf2x && kubectl get all`: Elimina `pod/replicaset-nginx-fdf2x` y comprueba al instante que el ReplicaSet crea un nuevo Pod de reemplazo (`pod/replicaset-nginx-l2hv7` en `ContainerCreating`) para mantener `DESIRED 3` y `CURRENT 3`.
 
 ![Prueba de fallo con 3 réplicas](capturas/fallo-1.png)
 
@@ -108,31 +109,21 @@ kubectl scale replicaset.apps/replicaset-nginx --replicas=20 && kubectl get all
 
 ---
 
-## 8. Eliminación del ReplicaSet
+## 8. Reaplicación del manifiesto y eliminación del ReplicaSet
 
 ```bash
+kubectl apply -f nginx-rs.yaml
+kubectl get all
 kubectl delete replicaset.apps/replicaset-nginx
 kubectl get all
 ```
 
 **Explicación:**
+- `kubectl apply -f nginx-rs.yaml`: Vuelve a aplicar el manifiesto original (2 réplicas).
 - `kubectl delete replicaset.apps/replicaset-nginx`: Elimina el ReplicaSet `replicaset-nginx` y, en cascada, todos los Pods gestionados por él.
 - `kubectl get all` (tras un intento previo sin escribir `kubectl`): Confirma que ya no quedan Pods ni el ReplicaSet, quedando únicamente `service/kubernetes`.
 
 ![Borrado del ReplicaSet](capturas/borrado-replicaset.png)
-
----
-
-## 9. Historial de comandos ejecutados (`history`)
-
-```bash
-history
-```
-
-**Explicación:**
-- `history`: Muestra el listado completo de comandos ejecutados durante toda la práctica (líneas `1987` a `2030`), incluyendo el arranque de Minikube, la creación, `port-forward`, `describe`, pruebas de fallo, escalados (`--replicas=5`, `--replicas=3`, `--replicas=20`) y el borrado final del ReplicaSet.
-
-![Historial de comandos](capturas/history.png)
 
 ---
 
